@@ -16,7 +16,7 @@
 아래 시도들에서는 Lombok으로 대표되는 `Annotation Processor`와 현 프로젝트의 Kafka 실패 전략 구현에서 이미 한차례 경험해 본 `ByteBuddy` 그리고 웹 서칭을 통해 알게 된 `Spoon`을 시도합니다.
 
 * ### 시도 1 - ByteBuddy (실패)
-  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/1d6fcbbe-e38c-4f35-b0e0-86dfed700a63.png"  width="100%"/>
+  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/61a9f549-463d-491c-bde2-0100cc1eafb7.png"  width="100%"/>
 
   먼저 가장 익숙한 ByteBuddy를 이용해 해당 기능 구현을 시도하였습니다. 빈이 등록되는 시점에 객체를 가로채 조작하고 조작된 객체를 빈으로 등록하는 시도를 하였고, CGLIB과 관련된 에러, JVM 로딩과 관련된 에러 등에 직면했습니다. CGLIB의 코드 조작 방식에 대한 이해가 부족하여 발생하고 있는 상황에 대한 정확한 파악을 하지 못하였고, 더 이상 진행이 불가하다는 판단으로 다음 시도로 넘어가게 되었습니다.
 
@@ -24,11 +24,11 @@
   런타임에서 조작이 힘들기 때문에 컴파일 시점에서 조작하는 Annotation Processor를 시도하였습니다. Lombok과 유사한 동작 방식으로 구현하는 것을 목표로 하였고, 두 가지의 구현 방식이 있다는 것을 확인했습니다.
   1. 기존 코드를 수정하여 컴파일하는 것
 
-     <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/a1ae419d-5844-4015-bc71-39533fc691c5.png"  width="100%"/>
+     <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/0e9c44af-398e-48ab-afea-b237377978a4.png"  width="100%"/>
 
   2. 기존 코드를 바탕으로 새로운 코드를 만들어 컴파일하는 것
 
-     <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/31777bcb-2d3d-4dd2-9e75-42fdfda8ab7c.png"  width="100%"/>
+     <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/d2bda450-46b1-46a5-8877-33bb9697d47d.png"  width="100%"/>
 
   첫 번째 방식이 더 효율적이라는 판단에 관련 정보를 찾아보았고, 자바 컴파일러에 포함된 com.sun.tools를 이용해 조작이 가능하다는 내용을 확인하였지만, 아쉽게도 해당 패키지는 자바 8 버전 이후부터 제거되어서 적용이 불가했습니다. 제한이 많은 기술을 사용하는 것을 선호하지 않기에 현 구현 방식은 고려 대상에서 제외되었습니다.
 
@@ -45,7 +45,8 @@
   두 방법 모두 깔끔한 해결책이 되지 못한다는 판단으로 다음 시도로 넘어가게 되었습니다.
 
 * ### 시도 4 - Spoon (실패)
-  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/f9a38340-4ac6-496e-8a67-518054e79950.png"  width="100%"/>
+
+  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/c885caef-3c89-4813-a817-12d70336bae7.png"  width="100%"/>
 
   위의 방식들과는 다르게 소스 코드 자체를 조작할 수 있는 Spoon 라이브러리를 활용해 코드 조작을 시도하였습니다. 개발자가 작업하는 소스 코드 자체를 변형시키는 것은 현 구현 의도에 벗어난 것이기에 Querydsl 동작 방식을 차용하여 별도의 directory에 조작된 코드를 보관하는 방식으로 구상하였습니다. 하지만 현 방식도 여러 문제가 존재합니다.
   1. 빌드 전에 먼저 실행시켜야 한다는 불편함
@@ -55,7 +56,8 @@
   첫 번째와 두 번째 문제는 크리티컬한 문제가 아니라고 판단 되지만, 현 방식 또한 시도 3에서 겪었던 문제들을 동일하게 가지고 있습니다. 컨트롤러 테스트는 원본 객체가 아닌 조작된 객체를 테스트하는 형식으로 해결이 가능하지만 여전히 만족스러운 구현 방식이라고 볼 수 없습니다.
 
 * ### 시도 5 - 다시 ByteBuddy (실패)
-  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/eb9479ac-8c95-4730-9c7b-26d632f8b9ef.png"  width="100%"/>
+
+  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/7bcfbce9-e370-4f57-94b8-6921105fde31.png"  width="100%"/>
 
   여러 시도 덕분에 코드 조작에 대한 이해가 조금은 더 깊어졌습니다. 다시 초심으로 돌아와 발생한 에러들을 곱씹어 보았습니다. CGLIB이 AOP를 위한 작업을 하는 과정에서 바이트코드를 읽으려고 시도했고, 바이트코드가 존재하지 않기에 에러가 발생했다는 것을 알 수 있었습니다. 문제 해결을 위해 ByteBuddy로 조작한 코드를 바로 메모리에 로드하지 않고 클래스 파일로 저장했습니다. 그리고 빈 등록을 위한 객체 생성을 위해 바로 동일한 Builder로 로드를 하면 이미 로드가 되었다는 에러가 발생했습니다. 이미 로드가 되었다면, 굳이 Builder로 로드하지 않고 Class.forName()으로 클래스를 불러오면 되기에 해당 방식을 시도해 보았고, 결국 성공했습니다. 이전 시도들에서 겪은 문제들을 신경 쓰지 않고 코드 조작을 할 수 있게 되었습니다. 최종 모습은 다음과 같습니다.
   ```
@@ -75,7 +77,8 @@
   해당 문제는 상속을 통해 해결이 가능한데, Swagger라는 작은 기능 하나를 위해 코드 적으로 큰 변화를 주어야 한다는 것은 득보다는 실이 큰 작업이라고 판단했습니다.
 
 * ### 시도 6 - ByteBuddy + Java Agent (성공)
-  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/5f0f5de2-401a-482f-9425-510c80a7031f.png"  width="100%"/>
+
+  <img src="https://github.com/ehdgus094/fitdiary-server/assets/71970317/19db925b-34e4-49b3-98d9-a30408855e7a.png"  width="100%"/>
 
   런타임으로 조작 시점을 바꾸면서 신경 써야 할 부분이 크게 줄었습니다. 하지만 사실, 대상 객체 자체에 대한 수정이 가능하다면 시점은 더 이상 중요하지 않게 됩니다. 앞서 컴파일 시점에서의 코드 수정은 고려 대상에서 제외되었기 때문에, Java Agent를 이용한 런타임 시점 코드 수정을 시도하였습니다. 별도의 jar 파일을 만들고 VM option을 추가해야 하는 번거로움이 존재하지만, 초기에 의도한 대로 동작했습니다. 게다가 해당 기능은 서비스에 직접적인 영향을 끼치는 기능이 아니기에 VM option에 추가되지 않더라도 서비스는 동일하게 동작하니 최적의 구현방식이라 판단했습니다.
 
